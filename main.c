@@ -3,6 +3,7 @@
 
 static EMGuart emguart;
 
+void led_init(void);
 void clock_init(void);
 void adc_init(void);
 void dma_init(void);
@@ -12,6 +13,16 @@ void tim_init(void);
 void DMA1_Channel1_IRQHandler(void);
 void DMA1_Channel2_3_IRQHandler(void);
 void USART1_IRQHandler(void);
+
+void led_init(void)
+{
+	GPIOC->MODER &= ~(GPIO_MODER_MODER6|GPIO_MODER_MODER7|
+  GPIO_MODER_MODER8|GPIO_MODER_MODER9);
+  GPIOC->MODER |= GPIO_MODER_MODER6_0|GPIO_MODER_MODER7_0|
+  GPIO_MODER_MODER8_0|GPIO_MODER_MODER9_0;
+	
+	GPIOC->BSRR |= GPIO_BSRR_BS_8 ;
+}
 
 void clock_init(void)
 {
@@ -177,6 +188,7 @@ void DMA1_Channel2_3_IRQHandler(void)
 		if (DMA1->ISR & DMA_ISR_TCIF2) { 
         DMA1->IFCR |= DMA_IFCR_CTCIF2; 
         DMA1_Channel2->CCR &= ~DMA_CCR_EN;
+			
     }
 }
 
@@ -192,6 +204,9 @@ void USART1_IRQHandler()
 			while (!(ADC1->ISR & ADC_ISR_ADRDY))
 			{}	
 			ADC1->CR |= ADC_CR_ADSTART;
+				
+			GPIOC->BSRR = GPIO_BSRR_BR_8;
+			GPIOC->BSRR = GPIO_BSRR_BS_9;
 		}
 		if (in == 0x33) //stop
 		{
@@ -203,10 +218,15 @@ void USART1_IRQHandler()
 			ADC1->CR |= ADC_CR_ADDIS;
 			while (ADC1->CR & ADC_CR_ADDIS)
 			{}
+
+			GPIOC->BSRR = GPIO_BSRR_BS_8;
+			GPIOC->BSRR = GPIO_BSRR_BR_9;
 		}
 		
 		if (in == 0x22) //restart
 		{
+			GPIOC->BSRR = GPIO_BSRR_BS_7;
+			
 			ADC1->CR |= ADC_CR_ADSTP;
 			while (ADC1->CR & ADC_CR_ADSTP)
 			{}	
@@ -221,6 +241,10 @@ void USART1_IRQHandler()
 			while (!(ADC1->ISR & ADC_ISR_ADRDY))
 			{}	
 			ADC1->CR |= ADC_CR_ADSTART;
+
+			GPIOC->BSRR = GPIO_BSRR_BR_7;
+			GPIOC->BSRR = GPIO_BSRR_BR_8;
+			GPIOC->BSRR = GPIO_BSRR_BS_9;
 		}
 	}
 }
@@ -235,7 +259,7 @@ int main(void)
 		dma_init();
     uart_init();
     tim_init();
-
+		led_init();
 	
 	
 	uint8_t i = 0;
